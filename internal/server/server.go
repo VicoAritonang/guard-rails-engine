@@ -32,7 +32,9 @@ import (
 	"go.vicoworks.com/guard-rails/config"
 	"go.vicoworks.com/guard-rails/internal/agent"
 	"go.vicoworks.com/guard-rails/internal/cache"
+	"go.vicoworks.com/guard-rails/internal/core"
 	"go.vicoworks.com/guard-rails/internal/guards"
+	"go.vicoworks.com/guard-rails/internal/history"
 	"go.vicoworks.com/guard-rails/internal/judge"
 	"go.vicoworks.com/guard-rails/internal/mcp"
 	"go.vicoworks.com/guard-rails/internal/prices"
@@ -50,6 +52,9 @@ type Options struct {
 	Auditor  *telemetry.Auditor
 	Logger   *slog.Logger
 
+	// History appends every decision to guard-history.log; nil leaves it off.
+	History *history.Log
+
 	// Secret keys the redaction vault. It must be identical across replicas.
 	Secret []byte
 
@@ -58,8 +63,8 @@ type Options struct {
 	APIKeys []string
 
 	// AdminKeys, when set, are the only keys accepted on the routes that grant
-	// authority: minting an approval, re-pinning a quarantined tool, starting
-	// an experiment. Empty leaves those routes on APIKeys.
+	// authority: minting an approval, re-pinning a quarantined tool. Empty
+	// leaves those routes on APIKeys.
 	AdminKeys []string
 
 	// RequestTimeout bounds a whole request including the upstream call.
@@ -69,9 +74,6 @@ type Options struct {
 	// it, the quota guard would only run after the process had already
 	// allocated the whole body.
 	MaxBodyBytes int64
-
-	// EnableDashboard serves the embedded operator console at /.
-	EnableDashboard bool
 
 	// Router, when the provider is one, powers /v1/models and fallback
 	// reporting. Provider is still what the proxy calls.
@@ -89,14 +91,9 @@ type Options struct {
 	// MCP is the guarded MCP gateway; nil when no MCP config is loaded. It
 	// also powers /v1/agent/run, the gateway's own function-calling agent.
 	MCP *mcp.Gateway
-	// Bus streams gateway events to the live console; nil disables /v1/events.
+	// Bus streams gateway events to subscribers of /v1/events; nil disables
+	// the route.
 	Bus *Bus
-	// Lab runs experiments from the web; nil leaves the page read-only.
-	Lab *Lab
-
-	// ExperimentsDir, when set, is served read-only to the showcase so it can
-	// render the latest experiment results.
-	ExperimentsDir string
 
 	Version string
 }
@@ -221,44 +218,14 @@ func (s *Server) routes() {
 		s.mux.Handle("POST /v1/mcp/repin", s.protectAdmin(http.HandlerFunc(s.handleMCPRepin)))
 	}
 	s.mux.Handle("GET /v1/events", s.protect(http.HandlerFunc(s.handleEvents)))
-	s.mux.Handle("GET /v1/lab", s.protect(http.HandlerFunc(s.handleLab)))
-	s.mux.Handle("POST /v1/lab/run", s.protectAdmin(http.HandlerFunc(s.handleLabRun)))
-
-	if s.opts.EnableDashboard {
-		// The showcase is the front door; the operator console sits beside it.
-		s.mux.HandleFunc("GET /{$}", s.handleShowcase)
-		s.mux.HandleFunc("GET /console", s.handleDashboard)
-		s.mux.HandleFunc("GET /showcase", s.handleShowcase)
-		// The pages are static and open, but everything that returns data goes
-		// through protect. With no API keys that is only a rate and size limit,
-		// so the console works on localhost; with keys, turning on the dashboard
-		// must not open a way around them. Without a key the pages fall back to
-		// their labelled simulation.
-		s.mux.Handle("POST /playground", s.protect(http.HandlerFunc(s.handleGuard)))
-		s.mux.Handle("GET /events", s.protect(http.HandlerFunc(s.handleEvents)))
-		if s.opts.ExperimentsDir != "" {
-			s.mux.Handle("GET /showcase/experiments/", s.protect(http.StripPrefix("/showcase/experiments/",
-				reportFiles(http.FileServer(http.Dir(s.opts.ExperimentsDir))))))
-		}
-	}
+	// The gateway serves no web pages. What it decided is in the audit log,
+	// guard-history.log (GUARDRAILS_HISTORY_FILE), /metrics and /v1/events.
 }
 
-// reportFiles serves experiment output. Dot paths stay private, because
-// .callcache holds recorded model calls, and a report renders as a sandboxed
-// document: it embeds model output, and a script in it must not run with this
-// origin's access to the API.
-func reportFiles(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		for _, seg := range strings.Split(r.URL.Path, "/") {
-			if strings.HasPrefix(seg, ".") {
-				http.NotFound(w, r)
-				return
-			}
-		}
-		w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:")
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		next.ServeHTTP(w, r)
-	})
+// record writes a decision to every trail the gateway keeps.
+func (s *Server) record(ctx context.Context, tx *core.Transaction, d *core.Decision) {
+	s.opts.Auditor.Record(ctx, tx, d)
+	s.opts.History.Record(tx, d)
 }
 
 // Handler returns the fully-wrapped http.Handler.

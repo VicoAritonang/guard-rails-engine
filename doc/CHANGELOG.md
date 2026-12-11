@@ -10,6 +10,19 @@ First public distribution.
 
 ### Breaking
 
+- The gateway no longer serves web pages. The showcase (`/`, `/showcase`), the
+  operator console (`/console`), `/playground`, `/events`,
+  `/showcase/experiments/` and the experiment lab (`/v1/lab`, `/v1/lab/run`)
+  are gone, with `GUARDRAILS_DASHBOARD`, `GUARDRAILS_EXPERIMENTS_DIR`,
+  `GUARDRAILS_EXPERIMENTS_RUN` and `GUARDRAILS_EVAL_CORPUS`. The project's
+  overview and experiment results moved to a separate static site; the API,
+  `/v1/events`, `/metrics` and `grctl experiment` are unchanged.
+- Documentation moved from `docs/` to `doc/`, together with the changelog,
+  contributing guide, security policy and code of conduct. The README now
+  covers the library; the design walkthrough is `doc/how-it-works.md`, the
+  gateway reference `doc/gateway.md` and the measured results
+  `doc/experiments.md`.
+
 - Licensed under the Apache License 2.0 (was MIT). Copyright 2026 Vico Winner
   Sebastian Aritonang; see `LICENSE` and `NOTICE`.
 
@@ -32,6 +45,16 @@ First public distribution.
   inline file parts are scanned and accepted.
 
 ### Added
+
+- `guard-history.log`: an opt-in record of every decision, one JSON line each,
+  with stages, actions, categories, scores, offsets and guard timings and never
+  the matched text. Library: `Options.HistoryFile` (or `History` for any
+  `io.Writer`, `HistoryFindingsOnly` to skip clean allows) and `Engine.Close`;
+  tool calls brokered by `ExecuteTool` are recorded too. Gateway:
+  `GUARDRAILS_HISTORY_FILE` and `GUARDRAILS_HISTORY_FINDINGS_ONLY`.
+- `grctl history`: summarises the history file (actions per stage, top
+  categories, slowest decision, recent decisions) and filters it by stage,
+  action, category, tenant and age, or prints the matches as JSON lines.
 
 - A stable, versioned API contract: `api/openapi.yaml` (OpenAPI 3.1, every
   operation marked `stable`, `beta` or `experimental`) and

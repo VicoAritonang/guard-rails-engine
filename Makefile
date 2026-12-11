@@ -108,13 +108,13 @@ redteam:
 tools:
 	@go run ./cmd/grctl tools --verbose
 
-## matrix: regenerate docs/tool-matrix.md from the catalog
+## matrix: regenerate doc/tool-matrix.md from the catalog
 #
 # Generated, never hand-written. A risk matrix maintained by hand is wrong the
 # first time somebody adds a tool, and wrong in the direction that matters.
 matrix:
-	@go run ./cmd/grctl tools --format markdown --verbose > docs/tool-matrix.md
-	@echo "docs/tool-matrix.md updated"
+	@go run ./cmd/grctl tools --format markdown --verbose > doc/tool-matrix.md
+	@echo "doc/tool-matrix.md updated"
 
 ## agent: replay the scripted agent attack scenarios
 #
@@ -130,13 +130,13 @@ sweep:
 		--out $(BUILD)/eval --quiet
 	@echo "sweep written to $(BUILD)/eval/report.md"
 
-## report: full report (eval + red team + sweep) to docs/eval-report.md
+## report: full report (eval + red team + sweep) to doc/eval-report.md
 report:
 	@mkdir -p $(BUILD)/eval
 	go run ./cmd/grctl eval --dataset $(DATASET) --redteam \
 		--sweep injection:injection --out $(BUILD)/eval --quiet
-	@cp $(BUILD)/eval/report.md docs/eval-report.md
-	@echo "docs/eval-report.md updated"
+	@cp $(BUILD)/eval/report.md doc/eval-report.md
+	@echo "doc/eval-report.md updated"
 
 ## run: start the gateway, reading credentials from .env
 #
@@ -167,7 +167,7 @@ docker-run:
 ## up: gateway + Prometheus + Grafana + Jaeger + Loki (docker compose)
 up:
 	docker compose up -d --build
-	@echo "showcase http://localhost:8080 · console http://localhost:8080/console · grafana http://localhost:3000 · jaeger http://localhost:16686 · prometheus http://localhost:9090"
+	@echo "gateway http://localhost:8080/v1 · grafana http://localhost:3000 · jaeger http://localhost:16686 · prometheus http://localhost:9090"
 
 ## down: stop the stack
 down:

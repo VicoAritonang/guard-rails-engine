@@ -1,7 +1,6 @@
 package server
 
 import (
-	"net/http"
 	"strings"
 
 	"go.vicoworks.com/guard-rails/internal/core"
@@ -140,21 +139,4 @@ func (s *Server) publishRequest(id string, req *chatRequest, masked []core.Messa
 		"fallback": meta.Fallback, "attempts": meta.Attempts, "cost_usd": cost + meta.JudgeCostUSD,
 		"trace_id": meta.TraceID, "attachments": attachmentsOf(masked, nil),
 	})
-}
-
-func (s *Server) handleShowcase(w http.ResponseWriter, r *http.Request) {
-	page, err := assets.ReadFile("assets/showcase.html")
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, "internal_error", "showcase unavailable")
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Content-Security-Policy",
-		"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:")
-	// The page is embedded in the binary, so a rebuilt image is a new page:
-	// make the browser revalidate instead of showing the one it kept.
-	w.Header().Set("Cache-Control", "no-cache")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(page)
 }

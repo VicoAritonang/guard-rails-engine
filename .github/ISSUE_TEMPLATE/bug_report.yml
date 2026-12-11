@@ -4,7 +4,7 @@ labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: For a security vulnerability, use SECURITY.md instead of this form.
+      value: For a security vulnerability, use doc/SECURITY.md instead of this form.
   - type: textarea
     id: what
     attributes:

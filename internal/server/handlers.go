@@ -72,10 +72,6 @@ type guardResponse struct {
 
 func (s *Server) handleGuard(w http.ResponseWriter, r *http.Request) {
 	stage := core.Stage(r.PathValue("stage"))
-	if stage == "" {
-		// The playground route carries the stage in the body instead.
-		stage = core.StageInbound
-	}
 
 	var req guardRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -136,7 +132,7 @@ func (s *Server) guard(ctx context.Context, stage core.Stage, req *guardRequest)
 	}
 	dec, _ := pipe.Execute(ctx, tx)
 	semantic := s.validateSemantic(ctx, stage, tx, dec)
-	s.opts.Auditor.Record(ctx, tx, dec)
+	s.record(ctx, tx, dec)
 	s.publishDecision("guard."+string(stage), tx, dec)
 
 	resp := guardResponse{

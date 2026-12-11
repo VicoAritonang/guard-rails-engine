@@ -5,7 +5,7 @@ build/
 .git/
 .github/
 .claude/
-docs/
+doc/
 sdks/
 deploy/
 *.md

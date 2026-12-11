@@ -10,5 +10,5 @@
 
 - [ ] `make check` passes
 - [ ] Tests are included, and a bug fix has a test that failed before it
-- [ ] `CHANGELOG.md` is updated for anything a user would notice
+- [ ] `doc/CHANGELOG.md` is updated for anything a user would notice
 - [ ] Generated files are regenerated (`make matrix`, `make dashboard`)

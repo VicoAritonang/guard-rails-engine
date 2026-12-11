@@ -199,6 +199,15 @@ func Execute(ctx context.Context, g *engine.Engine, run Run, exec Executor) (*Ou
 	})
 	out := &Outcome{Assessment: o.Assessment, Executed: o.Executed, DryRun: o.DryRun,
 		Preview: o.Preview, Receipt: o.Receipt, Session: o.Session}
+	// The broker decides outside the runtime pipeline, so its verdict is
+	// recorded here; the tool result below records itself.
+	brokered := core.ActionAllow
+	if !o.Assessment.Allowed() {
+		brokered = core.ActionBlock
+	}
+	link.Record(g, &core.Transaction{ID: sess.TraceID}, &core.Decision{
+		TransactionID: sess.TraceID, Stage: core.StageRuntime, Action: brokered, Findings: o.Assessment.Findings,
+	})
 
 	if !o.Executed && !(o.DryRun && o.Preview != "") {
 		if o.Error != "" && o.Assessment.Allowed() {

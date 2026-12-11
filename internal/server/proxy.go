@@ -169,7 +169,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		Meta: req.Meta, StartedAt: time.Now(), Vault: vault,
 	}
 	inDec, _ := s.opts.Engine.Inbound.Execute(ctx, inTx)
-	s.opts.Auditor.Record(ctx, inTx, inDec)
+	s.record(ctx, inTx, inDec)
 	maskedFor = inTx.Messages
 	meta.id = inTx.ID
 
@@ -342,7 +342,7 @@ func (s *Server) handleChat(w http.ResponseWriter, r *http.Request) {
 		Meta: req.Meta, StartedAt: inTx.StartedAt, Vault: vault,
 	}
 	outDec, _ := s.opts.Engine.Outbound.Execute(ctx, outTx)
-	s.opts.Auditor.Record(ctx, outTx, outDec)
+	s.record(ctx, outTx, outDec)
 
 	meta.Outbound = outDec
 	meta.Degraded = meta.Degraded || outDec.Degraded
@@ -443,7 +443,7 @@ func (s *Server) semantic(ctx context.Context, stage core.Stage, text string, d 
 		if out.Enforced {
 			action = core.ActionBlock
 		}
-		s.opts.Auditor.Record(ctx, tx, &core.Decision{
+		s.record(ctx, tx, &core.Decision{
 			TransactionID: tx.ID, Stage: stage, Action: action,
 			Findings: []core.Finding{out.Finding()}, Duration: out.Duration,
 			PolicyVersion: s.opts.Policy.Version,

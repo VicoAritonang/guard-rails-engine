@@ -323,6 +323,55 @@ rep, err := c.ScanFile(ctx, sdk.FileScan{Name: "contract.pdf", Data: data})
 `sdk.FailOpen(true)` keeps your service answering when the gateway is down;
 the default refuses.
 
+## 7. Guard history (guard-history.log)
+
+Every decision can be appended to a file, one JSON line each, so you can check
+afterwards what the engine did without wiring up a log pipeline or running a
+dashboard. It is off unless you turn it on:
+
+```go
+g, err := guardrails.New(guardrails.Options{
+	HistoryFile: guardrails.HistoryFileName, // "guard-history.log"
+	// HistoryFindingsOnly: true,            // leave clean allows out
+})
+if err != nil {
+	return err
+}
+defer g.Close() // closes the file and reports a write that failed
+```
+
+`History: w` sends the same lines to any `io.Writer` instead (stdout, a
+rotating logger). The file is opened for append and never truncated, so a
+restart continues it and `logrotate` with `copytruncate` works.
+
+One line per stage decision, plus one per tool call `ExecuteTool` brokered:
+
+```json
+{"time":"2026-12-11T03:40:36.11Z","transaction_id":"tx_3abe161ac44ac7b9","tenant":"demo",
+ "stage":"inbound","action":"block","category":"injection.prompt_exfiltration",
+ "duration_us":532,"policy_version":"1.0.0",
+ "findings":[{"guard":"injection","rule":"prompt_exfil","category":"injection.prompt_exfiltration",
+   "severity":"high","score":0.956,"field":"messages[0].content","start":37,"end":61}],
+ "guards":[{"guard":"injection","action":"block","duration_us":214,"findings":1}, ...]}
+```
+
+It records stages, actions, categories, scores, byte offsets, fingerprints and
+guard timings, **never the text that matched** and never finding messages
+(some quote part of a tool argument). An offset locates the match in a
+request you already hold; the file does not hold a second copy of it.
+
+Read it with `grctl history`, or with `jq`:
+
+```bash
+grctl history                                  # actions per stage, top categories, last 20
+grctl history --action block --tail 50
+grctl history --since 1h --category pii --tenant acme
+grctl history --json --stage runtime | jq .    # matching entries as JSON lines
+jq -c 'select(.action=="block") | {time, stage, category}' guard-history.log
+```
+
+The gateway writes the same format when `GUARDRAILS_HISTORY_FILE` is set.
+
 ## Errors at a glance
 
 | Error | Meaning | Result returned? |

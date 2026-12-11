@@ -25,11 +25,15 @@
 //	}
 //	return out.Completion // placeholders are restored here
 //
+// Every decision can also be appended to guard-history.log, one JSON line
+// each, for checking afterwards what the engine did (Options.HistoryFile;
+// read it with `grctl history`).
+//
 // Beyond text: ScanFile and Message.Parts check documents, images and audio
 // (see MediaBackends for OCR and speech-to-text); ToolResult checks retrieved
 // content before it reaches a prompt; ExecuteTool runs your agent's tools
 // under the tool control plane, with dry runs and human approval (Approve).
-// The guide is docs/go-library.md in the repository.
+// The guide is doc/go-library.md in the repository.
 //
 // This package loads every module. A program that needs fewer can build the
 // same Engine from package engine and only the modules it uses (textguard,
@@ -42,6 +46,7 @@ package guardrails
 
 import (
 	"context"
+	"io"
 
 	"go.vicoworks.com/guard-rails/pkg/guardrails/engine"
 	"go.vicoworks.com/guard-rails/pkg/guardrails/mediaguard"
@@ -191,7 +196,24 @@ type Options struct {
 	// with tools of its own needs one. It sets tool_safety's catalog_file on
 	// the policy, overriding a value the policy already had.
 	ToolCatalogFile string
+
+	// HistoryFile, when set, appends one JSON line per stage decision to this
+	// file, conventionally HistoryFileName ("guard-history.log"). Lines carry
+	// stages, actions, categories, scores and guard timings, never the
+	// matched text; read them with `grctl history`. Close the Engine when
+	// done. Off when empty.
+	HistoryFile string
+
+	// History writes the same lines to any writer instead. Ignored when
+	// HistoryFile is set.
+	History io.Writer
+
+	// HistoryFindingsOnly leaves out clean allows, which is most traffic.
+	HistoryFindingsOnly bool
 }
+
+// HistoryFileName is the conventional name for Options.HistoryFile.
+const HistoryFileName = engine.HistoryFileName
 
 // Engine runs the four guardrail stages with every guard the project ships.
 // The embedded *engine.Engine is what the module packages take, for example
@@ -203,7 +225,8 @@ type Engine struct {
 // New builds an Engine with every module, and fails if the policy does not
 // validate.
 func New(opts Options) (*Engine, error) {
-	e, err := engine.New(engine.Options{Policy: opts.Policy, Secret: opts.Secret, ToolCatalogFile: opts.ToolCatalogFile},
+	e, err := engine.New(engine.Options{Policy: opts.Policy, Secret: opts.Secret, ToolCatalogFile: opts.ToolCatalogFile,
+		HistoryFile: opts.HistoryFile, History: opts.History, HistoryFindingsOnly: opts.HistoryFindingsOnly},
 		textguard.Module(), ruleguard.Module(), toolguard.Module(), mediaguard.Module(opts.Media))
 	if err != nil {
 		return nil, err

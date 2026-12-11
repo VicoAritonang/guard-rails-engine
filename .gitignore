@@ -28,6 +28,9 @@ __pycache__/
 node_modules/
 
 # Working notes, not project documentation.
-/docs/explaining.md
-/docs/environment_instruction.md
-/docs/guard_rails.md
+/doc/explaining.md
+/doc/environment_instruction.md
+/doc/guard_rails.md
+
+# Local decision history written by Options.HistoryFile / GUARDRAILS_HISTORY_FILE.
+guard-history.log

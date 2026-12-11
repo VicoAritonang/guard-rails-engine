@@ -5,13 +5,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -20,10 +18,10 @@ import (
 
 	"go.vicoworks.com/guard-rails/config"
 	"go.vicoworks.com/guard-rails/internal/core"
-	"go.vicoworks.com/guard-rails/internal/experiment"
 	"go.vicoworks.com/guard-rails/internal/gateway"
 	"go.vicoworks.com/guard-rails/internal/guards"
 	"go.vicoworks.com/guard-rails/internal/guards/runtime"
+	"go.vicoworks.com/guard-rails/internal/history"
 	"go.vicoworks.com/guard-rails/internal/mcp"
 	"go.vicoworks.com/guard-rails/internal/prices"
 	"go.vicoworks.com/guard-rails/internal/server"
@@ -187,33 +185,19 @@ func run() error {
 		logger.Info("mcp gateway ready", "servers", len(mcfg.Servers), "tools", len(exposed), "quarantined", len(quarantined))
 	}
 
-	var lab *server.Lab
-	if cfg.ExperimentsDir != "" && cfg.ExperimentsRun {
-		// A separate router with SDK retries off: the experiment recorder
-		// retries rate limits itself, outside the latency measurement.
-		labCfg := *cfg
-		labCfg.UpstreamMaxRetries = -1
-		labRouter, err := gateway.BuildRouter(&labCfg, logger, nil)
-		if err != nil {
-			return fmt.Errorf("experiment lab: %w", err)
+	// guard-history.log is opt-in: one JSON line per decision, for checking
+	// afterwards what the gateway did without a log pipeline.
+	var hist *history.Log
+	if cfg.HistoryFile != "" {
+		if hist, err = history.Open(cfg.HistoryFile, history.Options{FindingsOnly: cfg.HistoryFindingsOnly}); err != nil {
+			return err
 		}
-		root := cfg.ExperimentsDir
-		lab = &server.Lab{
-			Root: root,
-			Run: func(ctx context.Context, name string, quick bool, log io.Writer) (*experiment.Result, string, error) {
-				rc := experiment.DefaultRunConfig(root)
-				rc.Corpus, rc.Version = cfg.EvalCorpus, version
-				if quick {
-					rc = rc.Quickened()
-				}
-				return experiment.RunNamed(ctx, &labCfg, labRouter, pricing, rc, name, log)
-			},
-			Fetch: func(ctx context.Context, log io.Writer) error {
-				_, err := experiment.FetchBenchmarks(ctx, filepath.Join(root, "benchmarks"), log)
-				return err
-			},
-		}
-		logger.Info("experiment lab enabled", "root", root, "corpus", cfg.EvalCorpus)
+		defer func() {
+			if err := hist.Close(); err != nil {
+				logger.Error("guard history", "file", cfg.HistoryFile, "error", err)
+			}
+		}()
+		logger.Info("guard history enabled", "file", cfg.HistoryFile, "findings_only", cfg.HistoryFindingsOnly)
 	}
 
 	srv, err := server.New(server.Options{
@@ -228,18 +212,16 @@ func run() error {
 		MediaUploadBytes: cfg.MediaUploadBytes,
 		MCP:              mcpGW,
 		Bus:              bus,
-		ExperimentsDir:   cfg.ExperimentsDir,
-		Lab:              lab,
 		Pricing:          pricing,
 		Metrics:          metrics,
 		Auditor:          auditor,
+		History:          hist,
 		Logger:           logger,
 		Secret:           cfg.Secret,
 		APIKeys:          cfg.APIKeys,
 		AdminKeys:        cfg.AdminKeys,
 		RequestTimeout:   cfg.RequestTimeout,
 		MaxBodyBytes:     cfg.MaxBodyBytes,
-		EnableDashboard:  cfg.Dashboard,
 		Version:          version,
 	})
 	if err != nil {
@@ -266,7 +248,7 @@ func run() error {
 		logger.Info("listening",
 			"addr", cfg.Addr, "provider", cfg.Provider,
 			"model", cfg.DefaultModel, "env_file", orNone(cfg.EnvFile),
-			"dashboard", cfg.Dashboard, "version", version)
+			"version", version)
 		if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			errCh <- err
 		}

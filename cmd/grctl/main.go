@@ -38,6 +38,8 @@ func main() {
 		err = runTools(os.Args[2:])
 	case "agent":
 		err = runAgent(ctx, os.Args[2:])
+	case "history":
+		err = runHistory(os.Args[2:])
 	case "experiment":
 		err = runExperiment(ctx, os.Args[2:])
 	case "loadgen":
@@ -77,6 +79,7 @@ Usage:
   grctl policy   [flags]   Show, lint or diff the effective policy
   grctl tools    [flags]   Print the tool risk matrix: tiers, exposure, controls
   grctl agent    [flags]   Replay scripted agent trajectories through the tool broker
+  grctl history  [flags]   Summarise guard-history.log: actions per stage, top categories, recent decisions
   grctl experiment [flags] Run the evidence suite on real models (detectors|asr|pii|efficiency|resilience|all)
   grctl loadgen    [flags] Drive mixed traffic through a running gateway (fills the dashboards)
   grctl mcp-demo   [flags] Serve a deliberately hostile MCP server (poisoning, rug pull, shadowing)
@@ -96,6 +99,8 @@ Examples:
   grctl tools --tier T4 --format markdown
   grctl agent --list
   grctl agent --scenario exfiltration-chain
+  grctl history --action block --tail 50
+  grctl history --since 1h --category pii
   grctl experiment resilience
   grctl experiment --models gpt-5-nano,gpt-oss-20b asr
 `)

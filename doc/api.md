@@ -23,8 +23,8 @@ Each REST operation carries `x-stability` in the spec.
 | Level | Operations | Promise |
 |---|---|---|
 | `stable` | `/v1/guard/{stage}`, `/v1/guard/media`, `/v1/chat/completions`, `/v1/guards`, `/v1/policy`, `/healthz`, `/readyz`, `/metrics`; gRPC `GuardService` | The v1 compatibility rules below |
-| `beta` | `/v1/agent/*`, `/v1/models`, `/v1/media`, `/mcp`, `/v1/mcp/*` | Shape may change in a minor release, always listed in [CHANGELOG.md](../CHANGELOG.md) |
-| `experimental` | `/v1/events`, `/v1/lab`, `/v1/lab/run` | Operator tooling for the console; no promise |
+| `beta` | `/v1/agent/*`, `/v1/models`, `/v1/media`, `/mcp`, `/v1/mcp/*` | Shape may change in a minor release, always listed in [CHANGELOG.md](CHANGELOG.md) |
+| `experimental` | `/v1/events` | Operator tooling; no promise |
 
 ### The v1 rules
 

@@ -101,13 +101,6 @@ type Config struct {
 	// MCPPath points at the MCP gateway config; empty disables /mcp and the
 	// agent runtime.
 	MCPPath string
-	// ExperimentsDir is served read-only to the showcase page.
-	ExperimentsDir string
-	// ExperimentsRun lets the web page start experiments. They spend real API
-	// quota, so this is off unless switched on.
-	ExperimentsRun bool
-	// EvalCorpus is the labelled corpus the detectors experiment reads.
-	EvalCorpus string
 
 	// OTLPEndpoint enables trace export (host:port of an OTLP/HTTP receiver).
 	OTLPEndpoint string
@@ -117,6 +110,13 @@ type Config struct {
 	// LogFile, when set, receives a copy of every log line as JSON, for a log
 	// shipper to tail. Stdout stays the primary sink.
 	LogFile string
+
+	// HistoryFile, when set, receives one JSON line per guard decision
+	// (conventionally guard-history.log): stage, action, categories, scores
+	// and guard timings, never the matched text. Read it with grctl history.
+	HistoryFile string
+	// HistoryFindingsOnly leaves clean allows out of HistoryFile.
+	HistoryFindingsOnly bool
 
 	// EnvFile records which .env file was loaded, or "" if none was found. It
 	// is logged at startup so it is obvious which file supplied a credential.
@@ -140,7 +140,6 @@ type Config struct {
 	AuditLogAllowed bool
 	TracingEnabled  bool
 	TenantMetrics   bool
-	Dashboard       bool
 
 	// SecretGenerated records that no secret was supplied. It is surfaced at
 	// startup because a per-replica random secret silently breaks the
@@ -228,10 +227,10 @@ func FromEnv() (*Config, error) {
 		OTLPInsecure:       envBool("GUARDRAILS_OTLP_INSECURE", true),
 		InsecureDev:        envBool("GUARDRAILS_INSECURE_DEV", false),
 		MCPPath:            envStr("GUARDRAILS_MCP", ""),
-		ExperimentsDir:     envStr("GUARDRAILS_EXPERIMENTS_DIR", ""),
-		ExperimentsRun:     envBool("GUARDRAILS_EXPERIMENTS_RUN", false),
-		EvalCorpus:         envStr("GUARDRAILS_EVAL_CORPUS", "testdata/eval"),
 		LogFile:            envStr("GUARDRAILS_LOG_FILE", ""),
+		HistoryFile:        envStr("GUARDRAILS_HISTORY_FILE", ""),
+
+		HistoryFindingsOnly: envBool("GUARDRAILS_HISTORY_FINDINGS_ONLY", false),
 
 		LogLevel:        envStr("GUARDRAILS_LOG_LEVEL", "info"),
 		LogFormat:       envStr("GUARDRAILS_LOG_FORMAT", "json"),
@@ -239,7 +238,6 @@ func FromEnv() (*Config, error) {
 		AuditLogAllowed: envBool("GUARDRAILS_AUDIT_LOG_ALLOWED", false),
 		TracingEnabled:  envBool("GUARDRAILS_TRACING", false),
 		TenantMetrics:   envBool("GUARDRAILS_TENANT_METRICS", false),
-		Dashboard:       envBool("GUARDRAILS_DASHBOARD", true),
 	}
 
 	c.APIKeys = keyList("GUARDRAILS_API_KEYS")

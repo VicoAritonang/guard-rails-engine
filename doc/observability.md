@@ -5,8 +5,8 @@ stack it emits into:
 
 | Service | URL | What it holds |
 |---|---|---|
-| Showcase | http://localhost:8080 | Live animation, request journeys, walkthrough, MCP tool gates, experiment lab |
-| Operator console | http://localhost:8080/console | Playground for every stage, live proxy to any catalog model, route table |
+| Guard history | `/var/log/guardrails/guard-history.log` in the `guardrails` container | One JSON line per decision; `docker compose exec guardrails grctl history --file /var/log/guardrails/guard-history.log` |
+| Event stream | http://localhost:8080/v1/events | Server-sent events of every decision, masked text only |
 | Grafana | http://localhost:3000 | Dashboard **Guardrails Gateway** (home), Prometheus + Loki + Jaeger datasources |
 | Prometheus | http://localhost:9090 | Metrics; alert rules at `/alerts` |
 | Jaeger | http://localhost:16686 | Traces (service `guardrails-engine`) |

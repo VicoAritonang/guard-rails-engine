@@ -214,7 +214,7 @@ func (s *Server) handleAgentRun(w http.ResponseWriter, r *http.Request) {
 			Messages: []core.Message{{Role: core.RoleUser, Content: req.Task}}, StartedAt: time.Now(),
 			Vault: s.opts.MCP.Vault(req.SessionID)}
 		dec, _ := s.opts.Engine.Inbound.Execute(ctx, tx)
-		s.opts.Auditor.Record(ctx, tx, dec)
+		s.record(ctx, tx, dec)
 		s.publishDecision("agent.inbound", tx, dec)
 		if dec.Blocked() {
 			writeErrorDetails(w, http.StatusUnprocessableEntity, "blocked_by_policy", dec.Reason(), dec)

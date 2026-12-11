@@ -122,3 +122,34 @@ func TestExecuteToolNeedsCapabilityAndScansResult(t *testing.T) {
 		t.Fatalf("injected result reached the caller: err=%v result=%v", err, out.Result)
 	}
 }
+
+func TestExecuteToolRecordsRefusalsInHistory(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	catalog := filepath.Join(dir, "tools.yaml")
+	if err := os.WriteFile(catalog, []byte(refundCatalog), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	hist := filepath.Join(dir, guardrails.HistoryFileName)
+	g, err := guardrails.New(guardrails.Options{ToolCatalogFile: catalog, HistoryFile: hist})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exec := guardrails.ToolFuncs{ExecuteFunc: func(context.Context, guardrails.ToolCall) (guardrails.ToolResult, error) {
+		return guardrails.ToolResult{Content: "ok"}, nil
+	}}
+	call := guardrails.ToolCall{Name: "lookup_order", Arguments: map[string]any{"order_id": "A-1"}}
+	if _, err := g.ExecuteTool(ctx, guardrails.ToolRun{Call: call}, exec); !errors.Is(err, guardrails.ErrToolRefused) {
+		t.Fatalf("call without capability: err=%v", err)
+	}
+	if err := g.Close(); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(hist)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"stage":"runtime"`) || !strings.Contains(string(raw), `"action":"block"`) {
+		t.Errorf("refused call not in the history:\n%s", raw)
+	}
+}

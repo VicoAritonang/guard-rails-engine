@@ -19,7 +19,7 @@
 // passed: it gets a media.unscannable or media.partial_coverage finding, and
 // the policy decides whether unread content may travel.
 //
-// See docs/adr/0011-multimodal-ingest.md.
+// See doc/adr/0011-multimodal-ingest.md.
 package media
 
 import (

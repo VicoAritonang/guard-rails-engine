@@ -4,8 +4,8 @@
 #   docker compose --profile load run --rm loadgen         drive mixed traffic
 #   docker compose --profile experiments run --rm experiments all
 #
-#   Live showcase     http://localhost:8080          (animation, walkthrough, experiments)
-#   Operator console  http://localhost:8080/console
+#   Gateway API       http://localhost:8080/v1   (no web pages; see web/ for the project site)
+#   Guard history     docker compose exec guardrails grctl history --file /var/log/guardrails/guard-history.log
 #   Grafana           http://localhost:3000   (dashboard "Guardrails Gateway")
 #   Prometheus        http://localhost:9090   (alerts at /alerts)
 #   Jaeger            http://localhost:16686
@@ -30,8 +30,8 @@ x-gateway-image: &gateway-image
 services:
   guardrails:
     <<: *gateway-image
-    # Always rebuild on `up`: the showcase page is embedded in the binary, so a
-    # stale image means a stale page. Unchanged layers come from the cache.
+    # Always rebuild on `up`, so the gateway is the code in the working tree.
+    # Unchanged layers come from the cache.
     pull_policy: build
     # Credentials come from .env, which is gitignored. Values set in the real
     # environment still win over that file.
@@ -55,21 +55,16 @@ services:
       GUARDRAILS_PRICING: /etc/guardrails/pricing.yaml
       GUARDRAILS_POLICY: /etc/guardrails/policies/balanced.yaml
       GUARDRAILS_TENANT_METRICS: "true"
-      GUARDRAILS_DASHBOARD: "true"
       GUARDRAILS_LOG_LEVEL: info
       GUARDRAILS_LOG_FILE: /var/log/guardrails/guardrails.log
+      # One JSON line per guard decision; read it with `grctl history`.
+      GUARDRAILS_HISTORY_FILE: /var/log/guardrails/guard-history.log
       GUARDRAILS_AUDIT_LOG_ALLOWED: "true"
       GUARDRAILS_OTLP_ENDPOINT: jaeger:4318
       # MCP gateway in front of the deliberately hostile demo server, plus the
       # gateway's own function-calling agent at /v1/agent/run.
       GUARDRAILS_MCP: /etc/guardrails/mcp.yaml
       GUARDRAILS_MCP_DEMO_URL: http://mcp-demo:8090/mcp
-      # The showcase renders experiment results from here. Runs spend real API
-      # quota, so starting them from the page is off until you set
-      # GUARDRAILS_EXPERIMENTS_RUN=true in .env.
-      GUARDRAILS_EXPERIMENTS_DIR: /srv/experiments
-      GUARDRAILS_EXPERIMENTS_RUN: ${GUARDRAILS_EXPERIMENTS_RUN:-false}
-      GUARDRAILS_EVAL_CORPUS: /usr/share/guardrails/eval
       # Efficiency
       GUARDRAILS_CACHE_SIZE: "2000"
       GUARDRAILS_SEMANTIC_CACHE: ${GUARDRAILS_SEMANTIC_CACHE:-false}
@@ -85,7 +80,6 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     volumes:
       - gateway-logs:/var/log/guardrails
-      - ./experiments:/srv/experiments
     read_only: true
     security_opt:
       - no-new-privileges:true

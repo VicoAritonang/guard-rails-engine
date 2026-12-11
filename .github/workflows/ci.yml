@@ -97,7 +97,7 @@ jobs:
         # not having one.
         run: |
           go run ./cmd/grctl tools --format markdown --verbose > /tmp/tool-matrix.md
-          diff -u docs/tool-matrix.md /tmp/tool-matrix.md             || (echo "docs/tool-matrix.md is stale; run: make matrix" && exit 1)
+          diff -u doc/tool-matrix.md /tmp/tool-matrix.md             || (echo "doc/tool-matrix.md is stale; run: make matrix" && exit 1)
 
       - name: Publish report to the job summary
         if: always()

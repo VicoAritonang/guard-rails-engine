@@ -7,7 +7,7 @@
 // code path behind both. internal/server/contract_test.go fails the build if
 // the two ever drift apart.
 //
-// Compatibility rules for v1 (see docs/api.md):
+// Compatibility rules for v1 (see doc/api.md):
 //   - fields and enum values are only ever added, never renamed, renumbered or
 //     removed; a retired field is marked deprecated and its number reserved;
 //   - a client must treat an enum value it does not know as UNSPECIFIED and

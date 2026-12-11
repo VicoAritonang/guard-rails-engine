@@ -56,12 +56,6 @@ func loadOpenAPI(t *testing.T) *openAPI {
 	return &doc
 }
 
-// uiRoutes are served for the embedded console, not as API.
-var uiRoutes = map[string]bool{
-	"GET /{$}": true, "GET /console": true, "GET /showcase": true,
-	"POST /playground": true, "GET /events": true, "GET /showcase/experiments/": true,
-}
-
 // TestOpenAPICoversEveryRoute compares the routes registered in server.go
 // with the paths in the spec, in both directions.
 func TestOpenAPICoversEveryRoute(t *testing.T) {
@@ -73,10 +67,7 @@ func TestOpenAPICoversEveryRoute(t *testing.T) {
 	re := regexp.MustCompile(`s\.mux\.Handle(?:Func)?\("([A-Z]+) ([^"]+)"`)
 	registered := map[string]bool{}
 	for _, m := range re.FindAllStringSubmatch(string(src), -1) {
-		route := m[1] + " " + m[2]
-		if !uiRoutes[route] {
-			registered[route] = true
-		}
+		registered[m[1]+" "+m[2]] = true
 	}
 	if len(registered) < 10 {
 		t.Fatalf("found only %d routes in server.go; has the registration syntax changed?", len(registered))

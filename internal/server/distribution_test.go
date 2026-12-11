@@ -172,38 +172,14 @@ func TestSidecarRestoresAcrossTwoCalls(t *testing.T) {
 	}
 }
 
-// TestDashboardRoutesHonourAPIKeys: the dashboard is on by default, so a data
-// route beside it that skipped auth would be a way around every API key.
-func TestDashboardRoutesHonourAPIKeys(t *testing.T) {
+// TestEventStreamHonoursAPIKeys: the stream carries every decision the
+// gateway makes, so it must sit behind the same keys as the API.
+func TestEventStreamHonoursAPIKeys(t *testing.T) {
 	h := testServer(t, []string{"good-key"})
-
-	if rec := post(t, h, "/playground", `{"messages":[{"role":"user","content":"hi"}]}`, nil); rec.Code != http.StatusUnauthorized {
-		t.Errorf("/playground: status = %d, want 401", rec.Code)
-	}
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/events", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/events", nil))
 	if rec.Code != http.StatusUnauthorized {
-		t.Errorf("/events: status = %d, want 401", rec.Code)
-	}
-	page := httptest.NewRecorder()
-	h.ServeHTTP(page, httptest.NewRequest(http.MethodGet, "/console", nil))
-	if page.Code != http.StatusOK {
-		t.Errorf("the static page should stay open, got %d", page.Code)
-	}
-}
-
-func TestReportFilesHideDotPathsAndSandboxReports(t *testing.T) {
-	h := reportFiles(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) }))
-
-	hidden := httptest.NewRecorder()
-	h.ServeHTTP(hidden, httptest.NewRequest(http.MethodGet, "/.callcache/calls.json", nil))
-	if hidden.Code != http.StatusNotFound {
-		t.Errorf("dot path: status = %d, want 404", hidden.Code)
-	}
-	report := httptest.NewRecorder()
-	h.ServeHTTP(report, httptest.NewRequest(http.MethodGet, "/runs/1/report.html", nil))
-	if report.Code != http.StatusOK || !strings.Contains(report.Header().Get("Content-Security-Policy"), "sandbox") {
-		t.Errorf("report: status = %d, CSP = %q", report.Code, report.Header().Get("Content-Security-Policy"))
+		t.Errorf("/v1/events: status = %d, want 401", rec.Code)
 	}
 }
 

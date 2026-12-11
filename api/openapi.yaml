@@ -18,7 +18,7 @@ info:
     - `stable`: covered by the v1 compatibility promise. Fields and enum values
       are only added; nothing is renamed, retyped or removed within v1.
     - `beta`: the shape may still change in a minor release, announced in
-      CHANGELOG.md.
+      doc/CHANGELOG.md.
     - `experimental`: operator tooling with no promise at all.
 
     Clients must ignore response fields and enum values they do not know. The
@@ -26,7 +26,7 @@ info:
     so a misspelt option fails loudly instead of being ignored.
 
     **Errors.** Every error uses the `Error` envelope. Match on `error.type`, which
-    is stable; `error.message` is for people. See docs/api.md for the full policy.
+    is stable; `error.message` is for people. See doc/api.md for the full policy.
   license:
     name: Apache-2.0
     identifier: Apache-2.0
@@ -409,7 +409,7 @@ paths:
     post:
       operationId: mcpMessage
       summary: MCP Streamable HTTP endpoint (guarded tool gateway)
-      description: Speaks the Model Context Protocol; see docs/adr/0010-mcp-gateway.md. Present when GUARDRAILS_MCP is set.
+      description: Speaks the Model Context Protocol; see doc/adr/0010-mcp-gateway.md. Present when GUARDRAILS_MCP is set.
       tags: [mcp]
       x-stability: beta
       requestBody:
@@ -490,7 +490,7 @@ paths:
   /v1/events:
     get:
       operationId: streamEvents
-      summary: Live decision stream for the operator console
+      summary: Live decision stream (masked text only)
       tags: [ops]
       x-stability: experimental
       responses:
@@ -500,50 +500,6 @@ paths:
             text/event-stream:
               schema:
                 type: string
-
-  /v1/lab:
-    get:
-      operationId: getLab
-      summary: Experiments that can be started from the web
-      tags: [ops]
-      x-stability: experimental
-      responses:
-        "200":
-          description: Lab state.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-
-  /v1/lab/run:
-    post:
-      operationId: runLabExperiment
-      summary: Start an experiment
-      description: Admin route.
-      tags: [ops]
-      x-stability: experimental
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: true
-      responses:
-        "202":
-          description: Started.
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: true
-        "409":
-          description: An experiment is already running (`busy`).
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
 
   /healthz:
     get:

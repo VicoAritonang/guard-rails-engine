@@ -223,5 +223,5 @@ Pass `Options.Policy` to change the policy: `config.StrictPolicy()`, or
 Metrics, traces and logs are standard: Prometheus at `/metrics`, OTLP/HTTP with
 `GUARDRAILS_OTLP_ENDPOINT`, and JSON on stdout. See [observability](observability.md).
 
-Read the deployment checklist in [SECURITY.md](../SECURITY.md) before exposing a
+Read the deployment checklist in [SECURITY.md](SECURITY.md) before exposing a
 gateway to a network.

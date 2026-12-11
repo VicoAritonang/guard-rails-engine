@@ -35,11 +35,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"time"
 
 	"go.vicoworks.com/guard-rails/config"
 	"go.vicoworks.com/guard-rails/internal/core"
 	"go.vicoworks.com/guard-rails/internal/guards/registry"
+	"go.vicoworks.com/guard-rails/internal/history"
 	"go.vicoworks.com/guard-rails/pkg/guardrails/internal/link"
 )
 
@@ -119,7 +121,27 @@ type Options struct {
 	// the policy, overriding a value the policy already had, and needs the
 	// toolguard module.
 	ToolCatalogFile string
+
+	// HistoryFile, when set, appends one JSON line per stage decision to this
+	// file, conventionally HistoryFileName ("guard-history.log"), creating it
+	// if needed. Each line holds the stage, action, categories, scores,
+	// offsets and guard timings, never the matched text, so it can be read
+	// with grep, jq or `grctl history`. Close the Engine to flush and close
+	// it. Off when empty.
+	HistoryFile string
+
+	// History writes the same lines to any writer instead, such as os.Stdout
+	// or a rotating logger. The caller keeps ownership of it. Ignored when
+	// HistoryFile is set.
+	History io.Writer
+
+	// HistoryFindingsOnly leaves out decisions that allowed the payload with
+	// nothing found, which is most traffic.
+	HistoryFindingsOnly bool
 }
+
+// HistoryFileName is the conventional name for Options.HistoryFile.
+const HistoryFileName = history.DefaultFile
 
 // Policies. Load one from YAML with LoadPolicy, or start from a profile and
 // change fields in Go.
@@ -140,8 +162,9 @@ type Policy = config.Policy
 // Engine runs the four guardrail stages with the guards its modules provide.
 // It is safe for concurrent use and holds no per-request state.
 type Engine struct {
-	core   *registry.Engine
-	secret []byte
+	core    *registry.Engine
+	secret  []byte
+	history *history.Log
 }
 
 func init() {
@@ -150,6 +173,11 @@ func init() {
 			return g.core
 		}
 		return nil
+	}
+	link.Record = func(e any, tx *core.Transaction, d *core.Decision) {
+		if g, ok := e.(*Engine); ok && g != nil {
+			g.history.Record(tx, d)
+		}
 	}
 }
 
@@ -190,8 +218,23 @@ func New(opts Options, modules ...Module) (*Engine, error) {
 	if opts.ToolCatalogFile != "" && e.Guard(config.GuardToolSafety) == nil {
 		return nil, errors.New("guardrails: ToolCatalogFile needs the toolguard module")
 	}
-	return &Engine{core: e, secret: secret}, nil
+	g := &Engine{core: e, secret: secret}
+	hopts := history.Options{FindingsOnly: opts.HistoryFindingsOnly}
+	switch {
+	case opts.HistoryFile != "":
+		if g.history, err = history.Open(opts.HistoryFile, hopts); err != nil {
+			return nil, fmt.Errorf("guardrails: %w", err)
+		}
+	case opts.History != nil:
+		g.history = history.New(opts.History, hopts)
+	}
+	return g, nil
 }
+
+// Close closes the history file, if Options.HistoryFile opened one, and
+// reports a write to it that failed. Without a history it does nothing, so
+// deferring it is always safe. The engine must not be used afterwards.
+func (e *Engine) Close() error { return e.history.Close() }
 
 // Guards lists the guards this engine constructed, enabled or not. Use it to
 // confirm at startup that the guards you rely on are compiled in.
@@ -367,6 +410,7 @@ func (e *Engine) run(ctx context.Context, stage core.Stage, req Request) (*Resul
 	if err != nil {
 		return nil, fmt.Errorf("guardrails: %w", err)
 	}
+	e.history.Record(tx, dec)
 	res := &Result{
 		Decision: dec, Blocked: dec.Blocked(),
 		System: tx.System, Messages: tx.Messages, Completion: tx.Completion,

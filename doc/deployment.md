@@ -33,8 +33,11 @@ Files the image reads (override any by mounting and pointing the variable at it)
 | `/etc/guardrails/mcp.yaml` | `GUARDRAILS_MCP` |
 | `/etc/guardrails/pricing.yaml` | `GUARDRAILS_PRICING` |
 
-The web page at `/` is a visualisation of the gateway's live traffic and can
-be turned off with `GUARDRAILS_DASHBOARD=false`; the API does not depend on it.
+The gateway serves no web pages: the project site is a separate static site
+(`web/` next to this repository). To check what the gateway decided, set
+`GUARDRAILS_HISTORY_FILE` to a writable path and read it with `grctl history`;
+the container's root filesystem is read-only, so use a mounted volume or
+`/tmp`.
 
 ## Helm
 
@@ -67,10 +70,10 @@ Guard 4, Nemotron, gpt-oss-safeguard).
 ## Sizing
 
 The deterministic guards need little (the inbound stage measures well under a
-millisecond on a typical prompt; see `docs/eval-report.md`), so start at 100m
+millisecond on a typical prompt; see `doc/eval-report.md`), so start at 100m
 CPU and 128 Mi and scale on CPU. Attachments are held in memory while
 they are read: budget about `concurrency × max_part_bytes × 3` above that,
 which is why the chart's default limit is 512 Mi.
 
 Before exposing a gateway to a network, read the
-[deployment checklist](../SECURITY.md#deploying-safely).
+[deployment checklist](SECURITY.md#deploying-safely).

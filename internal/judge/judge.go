@@ -10,7 +10,7 @@
 // the 50 ms pipeline -- where its timeout would either blow the stage budget or
 // be cut short by it on every call.
 //
-// See docs/adr/0007-semantic-tier.md for the escalation modes and why the
+// See doc/adr/0007-semantic-tier.md for the escalation modes and why the
 // default is cascade rather than always.
 package judge
 

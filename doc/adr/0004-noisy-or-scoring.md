@@ -42,7 +42,7 @@ Two refinements, both added because the evaluation harness demanded them:
 ## Consequences
 
 Good: the threshold is a real knob with a real curve behind it, published in
-`docs/eval-report.md`. Adding a signal cannot silently break the ranking of
+`doc/eval-report.md`. Adding a signal cannot silently break the ranking of
 existing ones.
 
 Bad: weights are not independently interpretable: changing one shifts the whole

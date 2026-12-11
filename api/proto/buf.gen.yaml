@@ -1,5 +1,5 @@
 # Generates the Go stubs into pkg/api/guardrailsv1. Clients in other languages
-# generate their own from the same file; see docs/api.md.
+# generate their own from the same file; see doc/api.md.
 version: v2
 managed:
   enabled: false

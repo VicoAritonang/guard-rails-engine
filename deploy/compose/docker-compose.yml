@@ -28,7 +28,7 @@ services:
       GUARDRAILS_MODELS: /etc/guardrails/models.yaml
       GUARDRAILS_PRICING: /etc/guardrails/pricing.yaml
       GUARDRAILS_POLICY: /etc/guardrails/policies/${GUARDRAILS_POLICY_NAME:-balanced}.yaml
-      GUARDRAILS_DASHBOARD: ${GUARDRAILS_DASHBOARD:-false}
+      GUARDRAILS_HISTORY_FILE: ${GUARDRAILS_HISTORY_FILE:-}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}

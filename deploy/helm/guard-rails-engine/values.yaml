@@ -27,13 +27,13 @@ replicaCount: 2
 env:
   GUARDRAILS_PROVIDER: openai
   GUARDRAILS_DEFAULT_MODEL: gpt-5-mini
-  GUARDRAILS_DASHBOARD: "false"        # the showcase page; the API works without it
+  # GUARDRAILS_HISTORY_FILE: /tmp/guard-history.log   # one JSON line per decision; needs a writable path
   GUARDRAILS_LOG_FORMAT: json
   # Semantic tier (model classifiers behind the deterministic guards).
   GUARDRAILS_JUDGE_MODE: "off"         # off | shadow | cascade | always
   GUARDRAILS_JUDGE_CLASSIFIERS: prompt-guard-86m
   GUARDRAILS_JUDGE_STAGES: inbound
-  # Multimodal readers (docs/multimodal.md). Documents and image metadata
+  # Multimodal readers (doc/multimodal.md). Documents and image metadata
   # need nothing; these add OCR, speech-to-text and image safety.
   GUARDRAILS_MEDIA_OCR: ""             # vision-ocr | http://ocr:8000/ocr
   GUARDRAILS_MEDIA_TRANSCRIBE: ""      # openai | groq | local | http://whisper:8000/v1

@@ -49,13 +49,13 @@ request, and so does adding a rule that only fits the corpus.
 - Keep each one to a single change, and open an issue first for anything large.
 - Tests travel with the code. For a bug, write the test that fails first.
 - `make check` passes, and `gofmt` has run.
-- A significant design decision gets an ADR in `docs/adr/`.
+- A significant design decision gets an ADR in `doc/adr/`.
 - User-visible changes get a line under `Unreleased` in `CHANGELOG.md`.
 - A comment explains why, not what. The existing code is the style guide.
 - Generated files are regenerated, not edited by hand: `make matrix` for
-  `docs/tool-matrix.md`, `make dashboard` for the Grafana dashboard.
+  `doc/tool-matrix.md`, `make dashboard` for the Grafana dashboard.
 
-Contributions are accepted under the [Apache License 2.0](LICENSE), and this project
+Contributions are accepted under the [Apache License 2.0](../LICENSE), and this project
 follows a [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Where things are

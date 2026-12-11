@@ -55,7 +55,7 @@ guards:
 
   injection:
     enabled: true
-    threshold: 0.60             # see docs/eval-report.md for the sweep behind this
+    threshold: 0.60             # see doc/eval-report.md for the sweep behind this
     timeout: 15ms
     fail_mode: open
     actions: { low: flag, medium: flag, high: block, critical: block }
@@ -194,7 +194,7 @@ guards:
   # text before the stage runs, so every guard above reads them. These two
   # guards grade what only exists in files: macros, active content, hidden
   # text, remote templates, decompression bombs, polyglots, unsafe images, and
-  # content the gateway could not read. See docs/multimodal.md.
+  # content the gateway could not read. See doc/multimodal.md.
   media:
     enabled: true
     fail_mode: closed

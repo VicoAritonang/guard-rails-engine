@@ -55,8 +55,6 @@ spec:
               value: /etc/guardrails/pricing.yaml
             - name: GUARDRAILS_POLICY
               value: /etc/guardrails/policies/balanced.yaml
-            - name: GUARDRAILS_DASHBOARD
-              value: "false"
           envFrom:
             - secretRef:
                 name: guardrails

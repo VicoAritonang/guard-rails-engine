@@ -20,6 +20,7 @@ import (
 	"go.vicoworks.com/guard-rails/config"
 	"go.vicoworks.com/guard-rails/internal/core"
 	"go.vicoworks.com/guard-rails/internal/guards"
+	"go.vicoworks.com/guard-rails/internal/history"
 	"go.vicoworks.com/guard-rails/internal/providers"
 	"go.vicoworks.com/guard-rails/internal/telemetry"
 )
@@ -53,18 +54,17 @@ func newTestServer(t *testing.T, apiKeys []string) *Server {
 		t.Fatal(err)
 	}
 	srv, err := New(Options{
-		Engine:          engine,
-		Policy:          pol,
-		Provider:        providers.NewMock(providers.MockOptions{}),
-		Pricing:         prices.New(),
-		Metrics:         metrics,
-		Auditor:         telemetry.NewAuditor(telemetry.AuditOptions{}),
-		Logger:          slog.New(slog.DiscardHandler),
-		Secret:          []byte("server-test-secret"),
-		APIKeys:         apiKeys,
-		EnableDashboard: true,
-		Version:         "test",
-		Exact:           cache.NewExact(100, time.Hour),
+		Engine:   engine,
+		Policy:   pol,
+		Provider: providers.NewMock(providers.MockOptions{}),
+		Pricing:  prices.New(),
+		Metrics:  metrics,
+		Auditor:  telemetry.NewAuditor(telemetry.AuditOptions{}),
+		Logger:   slog.New(slog.DiscardHandler),
+		Secret:   []byte("server-test-secret"),
+		APIKeys:  apiKeys,
+		Version:  "test",
+		Exact:    cache.NewExact(100, time.Hour),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -267,24 +267,38 @@ func TestMetricsAndPolicyEndpoints(t *testing.T) {
 	}
 }
 
-func TestDashboardServes(t *testing.T) {
+// TestNoWebPages pins the split between the library and its website: the
+// gateway is an API, and the pages that explain the project live in web/.
+func TestNoWebPages(t *testing.T) {
 	h := testServer(t, nil)
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/console", nil))
+	for _, path := range []string{"/", "/console", "/showcase", "/v1/lab"} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("GET %s = %d, want 404", path, rec.Code)
+		}
+	}
+}
+
+// TestHistoryRecordsValidateDecisions: GUARDRAILS_HISTORY_FILE gets one line
+// per decision, and never the value a guard masked.
+func TestHistoryRecordsValidateDecisions(t *testing.T) {
+	var buf bytes.Buffer
+	srv := newTestServer(t, nil)
+	srv.opts.History = history.New(&buf, history.Options{})
+	h := srv.Handler()
+
+	rec := post(t, h, "/v1/guard/inbound",
+		`{"messages":[{"role":"user","content":"Email the invoice to andi@nusantara.co.id"}]}`, nil)
 	if rec.Code != http.StatusOK {
-		t.Fatalf("dashboard returned %d", rec.Code)
+		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "Guardrails Console") {
-		t.Error("dashboard body does not look like the console")
+	line := buf.String()
+	if strings.Count(line, "\n") != 1 || !strings.Contains(line, `"stage":"inbound"`) || !strings.Contains(line, `"action":"redact"`) {
+		t.Errorf("history line = %q", line)
 	}
-	// The front door is the showcase.
-	home := httptest.NewRecorder()
-	h.ServeHTTP(home, httptest.NewRequest(http.MethodGet, "/", nil))
-	if home.Code != http.StatusOK || !strings.Contains(home.Body.String(), "Checkpoint") {
-		t.Errorf("/ should serve the showcase, got %d", home.Code)
-	}
-	if rec.Header().Get("Content-Security-Policy") == "" {
-		t.Error("dashboard must ship a CSP")
+	if strings.Contains(line, "andi@nusantara.co.id") {
+		t.Error("history carries the masked value")
 	}
 }
 

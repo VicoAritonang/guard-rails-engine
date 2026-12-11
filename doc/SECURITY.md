@@ -37,8 +37,9 @@ repository. Beyond that, a production deployment should:
 - Terminate TLS in front of the gateway. It serves plain HTTP.
 - Keep `/metrics` on an internal network. It is unauthenticated, and it reveals
   tenant names when `GUARDRAILS_TENANT_METRICS` is on.
-- Set `GUARDRAILS_DASHBOARD=false` unless people need the pages.
-- Leave `GUARDRAILS_EXPERIMENTS_RUN` off. Those runs spend provider quota.
+- If you set `GUARDRAILS_HISTORY_FILE`, give the file the same access controls
+  as your logs. It holds no prompt text, but tenant names, categories and
+  timings still describe your traffic.
 - Treat the root `docker-compose.yml` as a development stack. It has no
   authentication and relies on publishing every port on loopback only. Use
   `deploy/compose/docker-compose.yml` or `deploy/kubernetes/guardrails.yaml`.
@@ -75,4 +76,4 @@ put the gateway.
   this engine at all.
 
 Detection quality and its known gaps are measured, not promised: see
-[Honest limitations](README.md#honest-limitations).
+[Honest limitations](how-it-works.md#honest-limitations).
