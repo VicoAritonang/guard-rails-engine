@@ -8,6 +8,14 @@ version may contain breaking changes.
 
 First public distribution.
 
+### Security
+
+- Go 1.27.5 (toolchain and build image) and `golang.org/x/net` v0.64.0 fix
+  GO-2026-7052, GO-2026-7051, GO-2026-7049, GO-2026-7039, GO-2026-7038 and
+  GO-2026-7037 (HTTP/2 trailers, IDNA, proxy pooling, multipart and JSON
+  resource use). OpenTelemetry v1.47.0 fixes GO-2026-6975 (baggage parsing)
+  and GO-2026-6974 (attribute length limit).
+
 ### Breaking
 
 - The gateway no longer serves web pages. The showcase (`/`, `/showcase`), the
